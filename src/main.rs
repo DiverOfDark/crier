@@ -1,6 +1,7 @@
 mod article;
 mod config;
 mod db;
+mod health;
 mod llm;
 mod pipeline;
 mod render;
@@ -34,7 +35,12 @@ async fn main() -> anyhow::Result<()> {
     }
     cfg.validate()?;
     let interval = Duration::from_secs(cfg.poll_interval_seconds);
+    let listen = cfg.listen.filter(|_| forever);
     let app = pipeline::App::new(cfg).await?;
+    let health = health::Health::new(interval);
+    if let Some(addr) = listen {
+        health::serve(addr, health.clone()).await?;
+    }
 
     loop {
         match app.cycle().await {
@@ -48,6 +54,7 @@ async fn main() -> anyhow::Result<()> {
             ),
             Err(e) => tracing::error!(error = %format!("{e:#}"), "cycle failed"),
         }
+        health.beat();
         if !forever {
             return Ok(());
         }

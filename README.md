@@ -56,6 +56,7 @@ is posted with its title and links only; after 6 failed cycles it is given up
 | `CRIER_HN_TOP`, `CRIER_LOBSTERS_TOP` | `10` | |
 | `CRIER_INITIAL_POSTS` | `3` | |
 | `CRIER_MAX_POSTS_PER_CYCLE` | `10` | |
+| `CRIER_LISTEN` | unset | `0.0.0.0:8080` in the image: serves `GET /health` with `run` |
 
 ## Running
 
@@ -70,6 +71,14 @@ TELEGRAM_BOT_TOKEN=… TELEGRAM_CHAT_ID=@mychannel OPENAI_API_KEY=… cargo run 
 
 Telegram setup: create a bot with @BotFather, create a channel, add the bot
 as an administrator with "Post messages" and "Edit messages of others".
+
+## Health
+
+With `run` and `CRIER_LISTEN` set, crier serves `GET /health`: 200 while the
+poll loop keeps finishing cycles, failed ones included, and 503 once no cycle
+has ended for two poll intervals plus 15 minutes, as when the loop is stuck.
+A failing source or LLM never makes it unhealthy: a restart would not fix
+those.
 
 ## Deploying
 
