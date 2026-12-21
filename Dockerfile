@@ -27,5 +27,7 @@ COPY --from=builder /app/target/release/crier /usr/local/bin/crier
 USER 10001
 VOLUME ["/data"]
 ENV CRIER_DATABASE_URL=sqlite:///data/crier.sqlite
+ENV CRIER_LISTEN=0.0.0.0:8080
+EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/crier"]
 CMD ["run"]

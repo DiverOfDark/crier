@@ -87,6 +87,11 @@ pub struct Config {
     #[arg(long, env = "CRIER_LOG_JSON")]
     pub log_json: bool,
 
+    /// Address to serve `GET /health` on, such as `0.0.0.0:8080`, with
+    /// `run`. Unset: no listener.
+    #[arg(long, env = "CRIER_LISTEN")]
+    pub listen: Option<std::net::SocketAddr>,
+
     #[arg(
         long,
         hide = true,

@@ -31,9 +31,16 @@ spec:
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           args: ["run"]
+          ports:
+            - { name: http, containerPort: 8080 }
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 30
+            failureThreshold: 3
           env:
             - { name: CRIER_DATABASE_URL, value: "sqlite:///data/crier.sqlite" }
             - { name: CRIER_LOG_JSON, value: "true" }
+            - { name: CRIER_LISTEN, value: "0.0.0.0:8080" }
             - { name: RUST_LOG, value: {{ .Values.config.logLevel | quote }} }
             - { name: CRIER_POLL_INTERVAL_SECONDS, value: {{ .Values.config.pollIntervalSeconds | quote }} }
             - { name: CRIER_HN_TOP, value: {{ .Values.config.hnTop | quote }} }
