@@ -17,7 +17,7 @@ pub async fn fetch_text(http: &Client, url: &str) -> Option<String> {
     match fetch(http, url).await {
         Ok(t) => t,
         Err(e) => {
-            tracing::info!(%url, error = %e, "article fetch failed; continuing without it");
+            tracing::info!(%url, error = %format!("{e:#}"), "article fetch failed; continuing without it");
             None
         }
     }

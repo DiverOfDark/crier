@@ -101,7 +101,7 @@ impl App {
         for (name, res) in [("hn", hn), ("lobsters", lobsters)] {
             match res {
                 Ok(c) => candidates.extend(c),
-                Err(e) => tracing::warn!(source = name, error = %e, "front page fetch failed"),
+                Err(e) => tracing::warn!(source = name, error = %format!("{e:#}"), "front page fetch failed"),
             }
         }
         // Interleave by rank so neither site crowds out the other.
@@ -138,7 +138,7 @@ impl App {
             match self.relink(&key).await {
                 Ok(true) => stats.edited += 1,
                 Ok(false) => {}
-                Err(e) => tracing::warn!(%key, error = %e, "could not add second source to post"),
+                Err(e) => tracing::warn!(%key, error = %format!("{e:#}"), "could not add second source to post"),
             }
         }
 
@@ -163,7 +163,7 @@ impl App {
                 let post = match self.write(story).await {
                     Ok(p) => p,
                     Err(e) if story.attempts + 1 >= LLM_ATTEMPTS => {
-                        tracing::warn!(key = %story.key, error = %e, "LLM keeps failing; posting title only");
+                        tracing::warn!(key = %story.key, error = %format!("{e:#}"), "LLM keeps failing; posting title only");
                         fallback_post(&story.title)
                     }
                     Err(e) => return Err(e.context("LLM")),
@@ -207,7 +207,7 @@ impl App {
                     .comments(story.first_source, id)
                     .await
                     .unwrap_or_else(|e| {
-                        tracing::info!(key = %story.key, error = %e, "comments fetch failed");
+                        tracing::info!(key = %story.key, error = %format!("{e:#}"), "comments fetch failed");
                         vec![]
                     })
             }

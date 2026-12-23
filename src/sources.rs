@@ -41,15 +41,16 @@ struct HnItem {
 struct LobstersStory {
     short_id: String,
     title: String,
+    // Text posts have `"url": null`; `#[serde(default)]` alone only covers a missing key.
     #[serde(default)]
-    url: String,
+    url: Option<String>,
     score: i64,
     comment_count: i64,
     #[serde(default)]
-    description_plain: String,
+    description_plain: Option<String>,
     comments_url: String,
     #[serde(default)]
-    tags: Vec<String>,
+    tags: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -116,7 +117,7 @@ impl Sources {
                 Ok(Some(item)) => item,
                 Ok(None) => continue,
                 Err(e) => {
-                    tracing::warn!(error = %e, "HN item fetch failed");
+                    tracing::warn!(error = %format!("{e:#}"), "HN item fetch failed");
                     continue;
                 }
             };
@@ -161,12 +162,12 @@ impl Sources {
                 source_id: s.short_id,
                 rank: i + 1,
                 title: s.title,
-                url: Some(s.url).filter(|u| !u.is_empty()),
+                url: s.url.filter(|u| !u.is_empty()),
                 discussion_url: s.comments_url,
                 score: s.score,
                 comments: s.comment_count,
-                tags: s.tags,
-                text: Some(s.description_plain).filter(|t| !t.trim().is_empty()),
+                tags: s.tags.unwrap_or_default(),
+                text: s.description_plain.filter(|t| !t.trim().is_empty()),
             })
             .collect())
     }
@@ -289,5 +290,26 @@ mod tests {
         let src = Sources::new(Client::new(), s.base_url(), s.base_url());
         let c = src.comments(Source::Lobsters, "abc").await.unwrap();
         assert_eq!(c, vec!["great", "meh"]);
+    }
+
+    #[tokio::test]
+    async fn lobsters_top_accepts_null_url() {
+        let s = MockServer::start_async().await;
+        s.mock(|w, t| {
+            w.path("/hottest.json");
+            t.json_body(json!([
+                {"short_id":"a","title":"Link","url":"https://a.dev","score":5,"comment_count":1,
+                 "description_plain":"","comments_url":"https://lobste.rs/s/a","tags":["rust"]},
+                {"short_id":"b","title":"Ask","url":null,"score":3,"comment_count":2,
+                 "description_plain":"body","comments_url":"https://lobste.rs/s/b","tags":["ask"]}
+            ]));
+        });
+        let src = Sources::new(Client::new(), s.base_url(), s.base_url());
+        let top = src.lobsters_top(10).await.unwrap();
+        assert_eq!(top.len(), 2);
+        assert_eq!(top[0].url.as_deref(), Some("https://a.dev"));
+        assert_eq!(top[0].text, None);
+        assert_eq!(top[1].url, None);
+        assert_eq!(top[1].text.as_deref(), Some("body"));
     }
 }
